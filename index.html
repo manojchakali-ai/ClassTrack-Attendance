@@ -1,0 +1,807 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7fb">
+  <title>ClassTrack | Attendance Management</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #17233c;
+      --muted: #74809a;
+      --line: #e7ebf3;
+      --surface: #fff;
+      --canvas: #f5f7fb;
+      --blue: #4169e1;
+      --blue-soft: #edf2ff;
+      --green: #16835d;
+      --green-soft: #e9f7f1;
+      --red: #c94d5a;
+      --red-soft: #fff0f1;
+      --amber: #a76d0d;
+      --amber-soft: #fff5df;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; color: var(--ink); background: var(--canvas); }
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+    .shell { display: flex; min-height: 100vh; }
+    .sidebar { display: flex; flex: 0 0 236px; flex-direction: column; width: 236px; padding: 23px 15px 16px; border-right: 1px solid var(--line); background: white; }
+    .brand { display: flex; align-items: center; gap: 11px; padding: 0 8px 27px; }
+    .brand-mark { display: grid; width: 39px; height: 39px; place-items: center; border-radius: 12px; background: var(--blue); color: white; font-size: 19px; font-weight: 800; }
+    .brand-name { font-size: 16px; font-weight: 760; letter-spacing: -.4px; }
+    .brand-caption { margin-top: 2px; color: var(--muted); font-size: 11px; }
+    .nav-label { padding: 0 10px 8px; color: #a0a9ba; font-size: 10px; font-weight: 750; letter-spacing: .9px; text-transform: uppercase; }
+    .nav { display: grid; gap: 4px; }
+    .nav-button { display: flex; align-items: center; gap: 12px; width: 100%; border: 0; border-radius: 8px; background: transparent; padding: 10px 11px; color: #6b7890; text-align: left; font-size: 13px; font-weight: 570; }
+    .nav-button:hover { background: #f7f8fc; color: var(--ink); }
+    .nav-button.active { background: var(--blue-soft); color: var(--blue); font-weight: 700; }
+    .nav-icon { display: inline-grid; width: 19px; place-items: center; font-size: 15px; }
+    .sidebar-spacer { flex: 1; }
+    .school-mini { margin: 14px 3px 0; border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
+    .school-mini-label { color: var(--muted); font-size: 10px; }
+    .school-mini-name { overflow: hidden; margin-top: 4px; font-size: 12px; font-weight: 680; text-overflow: ellipsis; white-space: nowrap; }
+    .account { display: flex; align-items: center; gap: 9px; margin-top: 14px; padding: 10px 6px 0; border-top: 1px solid var(--line); }
+    .account-avatar { display: grid; width: 33px; height: 33px; place-items: center; border-radius: 50%; background: #e9edfb; color: #4a5d9c; font-size: 11px; font-weight: 750; }
+    .account-name { font-size: 12px; font-weight: 670; }
+    .account-role { margin-top: 2px; color: var(--muted); font-size: 10px; }
+    .workspace { flex: 1; min-width: 0; }
+    .topbar { display: flex; height: 68px; align-items: center; justify-content: space-between; gap: 18px; padding: 0 32px; border-bottom: 1px solid var(--line); background: white; }
+    .breadcrumb { color: var(--muted); font-size: 12px; }
+    .breadcrumb strong { color: var(--ink); font-weight: 650; }
+    .top-right { display: flex; align-items: center; gap: 13px; }
+    .top-date { color: var(--muted); font-size: 12px; }
+    .today-pill { display: flex; align-items: center; gap: 7px; border: 1px solid var(--line); border-radius: 8px; background: white; padding: 7px 10px; color: #55627a; font-size: 12px; }
+    .today-pill input { width: 125px; border: 0; outline: 0; color: var(--ink); }
+    .page { max-width: 1450px; margin: 0 auto; padding: 29px 32px 48px; }
+    .page-heading { display: flex; align-items: end; justify-content: space-between; gap: 18px; margin-bottom: 21px; }
+    h1 { margin: 0; font-size: clamp(24px, 3vw, 29px); letter-spacing: -.9px; }
+    .subtitle { margin: 6px 0 0; color: var(--muted); font-size: 13px; }
+    .button { border: 0; border-radius: 8px; padding: 9px 13px; font-size: 12px; font-weight: 680; transition: .15s ease; }
+    .button:hover { transform: translateY(-1px); }
+    .button-primary { background: var(--blue); color: white; box-shadow: 0 3px 9px #4169e122; }
+    .button-secondary { border: 1px solid var(--line); background: white; color: #4c5870; }
+    .button-danger { border: 1px solid #f1d0d2; background: white; color: var(--red); }
+    .button-small { padding: 6px 9px; font-size: 11px; }
+    .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 17px; }
+    .card, .panel { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+    .stat-card { padding: 16px 17px; }
+    .stat-top { display: flex; align-items: center; justify-content: space-between; color: var(--muted); font-size: 12px; font-weight: 560; }
+    .stat-icon { display: grid; width: 29px; height: 29px; place-items: center; border-radius: 9px; background: var(--blue-soft); color: var(--blue); font-size: 14px; }
+    .stat-value { margin-top: 10px; font-size: 25px; font-weight: 760; letter-spacing: -.8px; }
+    .stat-foot { margin-top: 3px; color: var(--muted); font-size: 10px; }
+    .grid-main { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(260px, .85fr); gap: 15px; align-items: start; }
+    .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 18px; border-bottom: 1px solid var(--line); }
+    .panel-title { margin: 0; font-size: 14px; font-weight: 720; }
+    .panel-caption { margin-top: 4px; color: var(--muted); font-size: 11px; }
+    .panel-body { padding: 16px 18px; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; text-align: left; }
+    th { padding: 10px 15px; background: #fbfcfe; color: var(--muted); font-size: 10px; font-weight: 720; letter-spacing: .45px; text-transform: uppercase; }
+    td { padding: 11px 15px; border-top: 1px solid #f0f2f7; font-size: 12px; }
+    tbody tr:hover { background: #fcfdff; }
+    .student-cell { display: flex; min-width: 150px; align-items: center; gap: 9px; }
+    .avatar { display: grid; flex: 0 0 32px; width: 32px; height: 32px; place-items: center; border-radius: 50%; background: #edf0fb; color: #5366a4; font-size: 10px; font-weight: 750; }
+    .student-name { font-size: 12px; font-weight: 670; }
+    .student-id { margin-top: 3px; color: var(--muted); font-size: 10px; }
+    .class-tag { border-radius: 5px; background: #f1f3f8; padding: 4px 7px; color: #56617a; font-size: 10px; font-weight: 620; white-space: nowrap; }
+    .badge { display: inline-flex; align-items: center; gap: 5px; border-radius: 20px; padding: 5px 8px; font-size: 10px; font-weight: 680; white-space: nowrap; }
+    .badge::before { width: 6px; height: 6px; border-radius: 50%; background: currentColor; content: ""; }
+    .badge-present { background: var(--green-soft); color: var(--green); }
+    .badge-absent { background: var(--red-soft); color: var(--red); }
+    .badge-late { background: var(--amber-soft); color: var(--amber); }
+    .badge-unmarked { background: #f1f3f7; color: #7a8497; }
+    .status-control { display: flex; gap: 4px; min-width: 170px; }
+    .status-button { border: 1px solid var(--line); border-radius: 6px; background: white; padding: 5px 7px; color: #78839a; font-size: 10px; }
+    .status-button.active-present { border-color: #b7e5d1; background: var(--green-soft); color: var(--green); font-weight: 700; }
+    .status-button.active-absent { border-color: #f0c4c8; background: var(--red-soft); color: var(--red); font-weight: 700; }
+    .status-button.active-late { border-color: #f0d7a4; background: var(--amber-soft); color: var(--amber); font-weight: 700; }
+    .status-button.active-unmarked { border-color: #cbd4f5; background: var(--blue-soft); color: var(--blue); font-weight: 700; }
+    .filters { display: flex; gap: 8px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+    .input, .select { min-height: 35px; border: 1px solid var(--line); border-radius: 7px; background: white; color: var(--ink); padding: 7px 9px; font-size: 12px; outline: none; }
+    .input:focus, .select:focus { border-color: #9eaff0; box-shadow: 0 0 0 3px #4169e118; }
+    .search { flex: 1; min-width: 130px; }
+    .attendance-list { display: grid; gap: 15px; padding: 16px 18px; }
+    .class-progress-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; font-size: 11px; }
+    .class-progress-head strong { font-weight: 680; }
+    .class-progress-head span { color: var(--muted); }
+    .progress-track { height: 7px; overflow: hidden; border-radius: 8px; background: #edf0f6; }
+    .progress-fill { height: 100%; border-radius: inherit; background: var(--blue); }
+    .progress-fill.good { background: #30a477; }
+    .progress-fill.warn { background: #e2a233; }
+    .quick-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 0; border-bottom: 1px solid #f0f2f7; font-size: 11px; }
+    .quick-row:last-child { border-bottom: 0; }
+    .quick-label { display: flex; align-items: center; gap: 8px; color: #5e6a80; }
+    .quick-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); }
+    .quick-dot.absent { background: var(--red); }
+    .quick-dot.late { background: #df9d31; }
+    .quick-dot.unmarked { background: #a9b1c2; }
+    .quick-count { font-weight: 730; }
+    .mini-chart { display: flex; height: 150px; align-items: end; justify-content: space-around; gap: 12px; padding: 8px 4px 0; border-bottom: 1px solid var(--line); }
+    .bar-column { display: flex; height: 100%; flex: 1; flex-direction: column; align-items: center; justify-content: end; gap: 7px; }
+    .bar-value { color: #68748a; font-size: 9px; }
+    .bar { width: min(30px, 75%); min-height: 3px; border-radius: 5px 5px 0 0; background: #8299ed; }
+    .bar.today { background: var(--blue); }
+    .bar-day { padding-bottom: 7px; color: var(--muted); font-size: 9px; }
+    .report-summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 15px; }
+    .report-tile { padding: 14px; }
+    .report-label { color: var(--muted); font-size: 11px; }
+    .report-value { margin-top: 6px; font-size: 22px; font-weight: 740; }
+    .report-chart { padding: 17px; }
+    .class-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 13px; padding: 16px; }
+    .class-card { border: 1px solid var(--line); border-radius: 10px; padding: 15px; }
+    .class-card-top { display: flex; align-items: start; justify-content: space-between; gap: 10px; }
+    .class-card h3 { margin: 0; font-size: 14px; }
+    .class-sub { margin-top: 5px; color: var(--muted); font-size: 11px; }
+    .class-metric { margin-top: 18px; color: var(--muted); font-size: 10px; }
+    .class-metric strong { display: block; margin-top: 4px; color: var(--ink); font-size: 18px; }
+    .class-actions { display: flex; gap: 6px; margin-top: 14px; }
+    .settings-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(250px, .75fr); gap: 15px; }
+    .form-grid { display: grid; gap: 13px; }
+    .field label { display: block; margin-bottom: 6px; color: #59647a; font-size: 11px; font-weight: 650; }
+    .field input, .field select { width: 100%; }
+    .help-text { margin-top: 6px; color: var(--muted); font-size: 10px; line-height: 1.5; }
+    .info-box { border-radius: 8px; background: #f7f8fc; padding: 12px; color: #647087; font-size: 11px; line-height: 1.6; }
+    .empty { padding: 36px 18px; color: var(--muted); text-align: center; font-size: 12px; }
+    .action-cell { display: flex; gap: 6px; white-space: nowrap; }
+    .modal-backdrop { position: fixed; inset: 0; z-index: 5; display: none; place-items: center; padding: 20px; background: #17233c75; }
+    .modal-backdrop.open { display: grid; }
+    .modal { width: min(100%, 430px); border-radius: 13px; background: white; padding: 21px; box-shadow: 0 20px 70px #17233c35; }
+    .modal h2 { margin: 0 0 5px; font-size: 18px; }
+    .modal p { margin: 0 0 17px; color: var(--muted); font-size: 12px; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+    .toast { position: fixed; right: 22px; bottom: 22px; z-index: 10; max-width: min(360px, calc(100vw - 32px)); transform: translateY(12px); border-radius: 8px; background: #1d2b45; padding: 11px 14px; color: white; font-size: 12px; opacity: 0; pointer-events: none; transition: .2s ease; }
+    .toast.show { transform: translateY(0); opacity: 1; }
+    @media (max-width: 980px) {
+      .sidebar { flex-basis: 205px; width: 205px; }
+      .page { padding-right: 20px; padding-left: 20px; }
+      .grid-main, .settings-grid { grid-template-columns: 1fr; }
+      .class-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 680px) {
+      .shell { display: block; }
+      .sidebar { position: sticky; top: 0; z-index: 3; display: block; width: 100%; padding: 9px 10px; border-right: 0; border-bottom: 1px solid var(--line); }
+      .brand { padding: 0 4px 9px; }
+      .brand-mark { width: 32px; height: 32px; }
+      .nav-label, .sidebar-spacer, .school-mini, .account { display: none; }
+      .nav { display: flex; gap: 4px; overflow-x: auto; }
+      .nav-button { flex: 0 0 auto; width: auto; gap: 6px; padding: 8px 9px; font-size: 11px; }
+      .nav-icon { width: auto; }
+      .topbar { height: 52px; padding: 0 14px; }
+      .top-date { display: none; }
+      .page { padding: 21px 13px 35px; }
+      .page-heading { align-items: start; flex-direction: column; }
+      .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+      .stat-card { padding: 12px; }
+      .stat-value { font-size: 22px; }
+      .class-grid { grid-template-columns: 1fr; }
+      .report-summary { gap: 8px; }
+      .report-tile { padding: 11px; }
+      .report-value { font-size: 18px; }
+      .filters { flex-wrap: wrap; }
+      .search { flex-basis: 100%; }
+      .filters select { flex: 1; }
+      .panel-head { padding-right: 12px; padding-left: 12px; }
+      th, td { padding-right: 10px; padding-left: 10px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">C</div>
+        <div><div class="brand-name">ClassTrack</div><div class="brand-caption">Smart attendance workspace</div></div>
+      </div>
+      <div class="nav-label">Workspace</div>
+      <nav class="nav" aria-label="Main navigation">
+        <button class="nav-button active" data-page="dashboard"><span class="nav-icon">▦</span>Dashboard</button>
+        <button class="nav-button" data-page="attendance"><span class="nav-icon">✓</span>Attendance</button>
+        <button class="nav-button" data-page="students"><span class="nav-icon">♙</span>Students</button>
+        <button class="nav-button" data-page="classes"><span class="nav-icon">▤</span>Classes</button>
+        <button class="nav-button" data-page="reports"><span class="nav-icon">▥</span>Reports</button>
+        <button class="nav-button" data-page="settings"><span class="nav-icon">⚙</span>Settings</button>
+      </nav>
+      <div class="sidebar-spacer"></div>
+      <div class="school-mini"><div class="school-mini-label">CURRENT SCHOOL</div><div class="school-mini-name" id="sidebarSchool"></div></div>
+      <div class="account"><div class="account-avatar">AD</div><div><div class="account-name">School admin</div><div class="account-role">Administrator</div></div></div>
+    </aside>
+    <div class="workspace">
+      <header class="topbar">
+        <div class="breadcrumb"><span id="schoolBreadcrumb"></span> &nbsp;/&nbsp; <strong id="pageBreadcrumb">Dashboard</strong></div>
+        <div class="top-right"><span class="top-date" id="todayText"></span><label class="today-pill">Date <input id="attendanceDate" type="date" aria-label="Attendance date"></label></div>
+      </header>
+      <main class="page" id="pageContent"></main>
+    </div>
+  </div>
+  <div class="modal-backdrop" id="modalBackdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <form class="modal" id="modalForm">
+      <h2 id="modalTitle"></h2>
+      <p id="modalDescription"></p>
+      <div class="form-grid" id="modalFields"></div>
+      <div class="modal-actions"><button class="button button-secondary" id="modalCancel" type="button">Cancel</button><button class="button button-primary" id="modalSubmit" type="submit">Save</button></div>
+    </form>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const STORAGE_KEY = "classtrack-attendance-v2";
+      const oldStorageKey = "classtrack-attendance-v1";
+      const pageNames = { dashboard: "Dashboard", attendance: "Attendance", students: "Students", classes: "Classes", reports: "Reports", settings: "Settings" };
+      const statusNames = { present: "Present", absent: "Absent", late: "Late", unmarked: "Not marked" };
+      const statusValues = ["present", "absent", "late"];
+      const dateInput = document.getElementById("attendanceDate");
+      const pageContent = document.getElementById("pageContent");
+      const modalBackdrop = document.getElementById("modalBackdrop");
+      const modalForm = document.getElementById("modalForm");
+      let activePage = "dashboard";
+      let toastTimer;
+      let modalSubmitHandler = null;
+      let data;
+
+      function dateKey(date) {
+        return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, "0"), String(date.getDate()).padStart(2, "0")].join("-");
+      }
+
+      function offsetDate(offset) {
+        const date = new Date();
+        date.setDate(date.getDate() + offset);
+        return dateKey(date);
+      }
+
+      function makeDemoData() {
+        const students = [
+          ["STU-1001", "Aarav Sharma", "Grade 10-A"],
+          ["STU-1002", "Ananya Patel", "Grade 10-A"],
+          ["STU-1003", "Rohan Mehta", "Grade 10-A"],
+          ["STU-1004", "Diya Nair", "Grade 10-A"],
+          ["STU-1005", "Kabir Singh", "Grade 10-B"],
+          ["STU-1006", "Mira Das", "Grade 10-B"],
+          ["STU-1007", "Ishaan Rao", "Grade 10-B"],
+          ["STU-1008", "Sara Khan", "Grade 9-A"],
+          ["STU-1009", "Neil Thomas", "Grade 9-A"],
+          ["STU-1010", "Tara Iyer", "Grade 9-A"],
+          ["STU-1011", "Dev Verma", "Grade 9-B"],
+          ["STU-1012", "Aisha Roy", "Grade 9-B"]
+        ].map(function (item, index) {
+          return { id: "demo-student-" + (index + 1), studentNumber: item[0], name: item[1], className: item[2] };
+        });
+        const attendance = {};
+        const patterns = [
+          ["present", "present", "present", "late", "present", "present", "absent", "present", "present", "present", "present", "late"],
+          ["present", "present", "late", "present", "present", "absent", "present", "present", "present", "present", "late", "present"],
+          ["present", "late", "present", "present", "present", "present", "present", "absent", "present", "present", "present", "present"],
+          ["present", "present", "present", "present", "absent", "present", "present", "present", "late", "present", "present", "present"],
+          ["late", "present", "present", "present", "present", "present", "present", "present", "present", "absent", "present", "present"],
+          ["present", "present", "present", "late", "present", "present", "present", "present", "present", "present", "present", "absent"],
+          ["present", "present", "present", "present", "present", "late", "present", "present", "present", "present", "absent", "present"]
+        ];
+        for (let day = 0; day < 7; day += 1) {
+          const date = offsetDate(day - 6);
+          attendance[date] = {};
+          students.forEach(function (student, index) {
+            attendance[date][student.id] = patterns[day][index];
+          });
+        }
+        return { schoolName: "Greenwood Public School", classes: ["Grade 10-A", "Grade 10-B", "Grade 9-A", "Grade 9-B"], students: students, attendance: attendance };
+      }
+
+      function loadData() {
+        try {
+          let stored = localStorage.getItem(STORAGE_KEY);
+          if (!stored) {
+            const oldStored = localStorage.getItem(oldStorageKey);
+            if (oldStored) {
+              const oldData = JSON.parse(oldStored);
+              const inferredClasses = Array.from(new Set((oldData.students || []).map(function (student) { return student.className; }).filter(Boolean)));
+              stored = JSON.stringify({ schoolName: "My School", classes: inferredClasses, students: oldData.students || [], attendance: oldData.attendance || {} });
+            }
+          }
+          if (!stored) return makeDemoData();
+          const parsed = JSON.parse(stored);
+          if (!parsed || !Array.isArray(parsed.students) || !parsed.attendance || typeof parsed.attendance !== "object") {
+            throw new Error("Saved attendance data has an unexpected format.");
+          }
+          parsed.classes = Array.isArray(parsed.classes) ? parsed.classes : [];
+          parsed.students = parsed.students.map(function (student) {
+            return { id: String(student.id), studentNumber: String(student.studentNumber || ""), name: String(student.name || ""), className: String(student.className || "") };
+          });
+          parsed.schoolName = String(parsed.schoolName || "My School");
+          parsed.classes = Array.from(new Set(parsed.classes.concat(parsed.students.map(function (student) { return student.className; })).filter(Boolean)));
+          return parsed;
+        } catch (error) {
+          console.error("Could not load attendance data:", error);
+          return makeDemoData();
+        }
+      }
+
+      data = loadData();
+
+      function saveData() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+          return true;
+        } catch (error) {
+          console.error("Could not save attendance data:", error);
+          showToast("Could not save. Browser storage may be full or disabled.");
+          return false;
+        }
+      }
+
+      function escapeHtml(value) {
+        return String(value).replace(/[&<>"']/g, function (character) {
+          return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[character];
+        });
+      }
+
+      function formatDate(value, options) {
+        if (!value) return "";
+        return new Date(value + "T12:00:00").toLocaleDateString(undefined, options || { weekday: "long", month: "long", day: "numeric", year: "numeric" });
+      }
+
+      function initials(name) {
+        return String(name).trim().split(/\s+/).slice(0, 2).map(function (part) { return part.charAt(0); }).join("").toUpperCase();
+      }
+
+      function getStatus(studentId, date) {
+        return data.attendance[date] && data.attendance[date][studentId] || "unmarked";
+      }
+
+      function getCounts(date, className) {
+        const counts = { present: 0, absent: 0, late: 0, unmarked: 0, total: 0 };
+        data.students.forEach(function (student) {
+          if (className && student.className !== className) return;
+          counts.total += 1;
+          counts[getStatus(student.id, date)] += 1;
+        });
+        counts.attended = counts.present + counts.late;
+        counts.rate = counts.total ? Math.round((counts.attended / counts.total) * 100) : 0;
+        return counts;
+      }
+
+      function statusBadge(status) {
+        return '<span class="badge badge-' + status + '">' + statusNames[status] + "</span>";
+      }
+
+      function studentCell(student) {
+        return '<div class="student-cell"><div class="avatar">' + escapeHtml(initials(student.name)) + '</div><div><div class="student-name">' +
+          escapeHtml(student.name) + '</div><div class="student-id">' + escapeHtml(student.studentNumber) + "</div></div></div>";
+      }
+
+      function statusControls(student, date) {
+        const current = getStatus(student.id, date);
+        return '<div class="status-control">' + statusValues.map(function (status) {
+          return '<button class="status-button ' + (current === status ? "active-" + status : "") + '" type="button" data-action="status" data-id="' +
+            escapeHtml(student.id) + '" data-status="' + status + '" aria-pressed="' + (current === status) + '">' + statusNames[status] + "</button>";
+        }).join("") + '<button class="status-button ' + (current === "unmarked" ? "active-unmarked" : "") + '" type="button" data-action="status" data-id="' +
+          escapeHtml(student.id) + '" data-status="unmarked" aria-pressed="' + (current === "unmarked") + '">Clear</button></div>';
+      }
+
+      function statCard(label, value, note, icon, color) {
+        return '<article class="card stat-card"><div class="stat-top"><span>' + label + '</span><span class="stat-icon" style="' + (color || "") + '">' + icon +
+          '</span></div><div class="stat-value">' + value + '</div><div class="stat-foot">' + note + "</div></article>";
+      }
+
+      function pageHeading(title, subtitle, action) {
+        return '<div class="page-heading"><div><h1>' + title + '</h1><p class="subtitle">' + subtitle + "</p></div>" + (action || "") + "</div>";
+      }
+
+      function makeTable(rows, header, emptyText) {
+        return '<div class="table-wrap"><table><thead><tr>' + header.map(function (item) { return "<th>" + item + "</th>"; }).join("") +
+          "</tr></thead><tbody>" + (rows || "") + '</tbody></table>' + (rows ? "" : '<div class="empty">' + emptyText + "</div>") + "</div>";
+      }
+
+      function filteredStudents() {
+        const query = (document.getElementById("studentSearch") && document.getElementById("studentSearch").value || "").trim().toLowerCase();
+        const className = document.getElementById("studentClassFilter") && document.getElementById("studentClassFilter").value || "";
+        return data.students.filter(function (student) {
+          return (!query || (student.name + " " + student.studentNumber + " " + student.className).toLowerCase().includes(query)) &&
+            (!className || student.className === className);
+        }).sort(function (a, b) { return a.name.localeCompare(b.name); });
+      }
+
+      function studentRows(list, options) {
+        const date = dateInput.value;
+        return list.map(function (student) {
+          const actions = options === "manage"
+            ? '<div class="action-cell"><button class="button button-secondary button-small" data-action="edit-student" data-id="' + escapeHtml(student.id) + '" type="button">Edit</button><button class="button button-danger button-small" data-action="delete-student" data-id="' + escapeHtml(student.id) + '" type="button">Delete</button></div>'
+            : options === "attendance"
+              ? statusControls(student, date)
+              : statusBadge(getStatus(student.id, date));
+          const third = options === "manage" ? "Actions" : options === "attendance" ? "Attendance status" : "Today";
+          return "<tr><td>" + studentCell(student) + '</td><td><span class="class-tag">' + escapeHtml(student.className) + "</span></td><td>" + actions + "</td></tr>";
+        }).join("");
+      }
+
+      function classProgress(className, date) {
+        const counts = getCounts(date, className);
+        const tone = counts.rate >= 85 ? "good" : counts.rate >= 65 ? "warn" : "";
+        return '<div><div class="class-progress-head"><strong>' + escapeHtml(className) + '</strong><span>' + counts.rate + "% · " + counts.attended + "/" + counts.total +
+          " present</span></div><div class=\"progress-track\"><div class=\"progress-fill " + tone + '" style="width:' + counts.rate + '%"></div></div></div>';
+      }
+
+      function renderDashboard() {
+        const counts = getCounts(dateInput.value);
+        const recent = data.students.filter(function (student) { return getStatus(student.id, dateInput.value) !== "unmarked"; }).slice(0, 6);
+        const classItems = data.classes.map(function (className) { return classProgress(className, dateInput.value); }).join("");
+        const rates = [];
+        for (let i = 6; i >= 0; i -= 1) rates.push({ date: offsetDate(-i), counts: getCounts(offsetDate(-i)) });
+        const chart = rates.map(function (item, index) {
+          const height = item.counts.rate ? Math.max(item.counts.rate, 6) : 3;
+          const weekday = new Date(item.date + "T12:00:00").toLocaleDateString(undefined, { weekday: "short" });
+          return '<div class="bar-column"><span class="bar-value">' + item.counts.rate + '%</span><div class="bar ' + (index === 6 ? "today" : "") +
+            '" style="height:' + height + '%" title="' + item.counts.rate + '%"></div><span class="bar-day">' + weekday + "</span></div>";
+        }).join("");
+        return pageHeading("Good " + (new Date().getHours() < 12 ? "morning" : new Date().getHours() < 17 ? "afternoon" : "evening") + ", Admin", "Here is your school attendance at a glance.") +
+          '<section class="stats">' +
+          statCard("Total students", data.students.length, "Across " + data.classes.length + " classes", "♙") +
+          statCard("Present today", counts.present, "Marked present", "✓", "background:var(--green-soft);color:var(--green)") +
+          statCard("Absent today", counts.absent, counts.late + " late · " + counts.unmarked + " not marked", "−", "background:var(--red-soft);color:var(--red)") +
+          statCard("Attendance rate", counts.rate + "%", "Present or late out of enrolled", "↗") + "</section>" +
+          '<div class="grid-main"><section class="panel"><div class="panel-head"><div><h2 class="panel-title">Today’s attendance</h2><div class="panel-caption">' + formatDate(dateInput.value) +
+          '</div></div><button class="button button-secondary" data-action="navigate" data-page="attendance" type="button">Take attendance →</button></div>' +
+          makeTable(studentRows(recent, "overview"), ["Student", "Class", "Status"], "There are no students yet.") +
+          (data.students.length > recent.length ? '<div style="padding:10px 17px;border-top:1px solid var(--line);text-align:right"><button class="button button-secondary button-small" data-action="navigate" data-page="students" type="button">View all students</button></div>' : "") +
+          '</section><div style="display:grid;gap:15px"><section class="panel"><div class="panel-head"><div><h2 class="panel-title">Class attendance</h2><div class="panel-caption">Attendance rate by class</div></div><button class="button button-secondary button-small" data-action="navigate" data-page="classes" type="button">All classes</button></div><div class="attendance-list">' +
+          (classItems || '<div class="empty">Create a class to see class attendance.</div>') + '</div></section><section class="panel"><div class="panel-head"><div><h2 class="panel-title">7-day trend</h2><div class="panel-caption">Daily attendance rate</div></div></div><div class="panel-body"><div class="mini-chart">' + chart + "</div></div></section></div></div>";
+      }
+
+      function renderAttendance() {
+        const query = (document.getElementById("attendanceSearch") && document.getElementById("attendanceSearch").value || "").trim().toLowerCase();
+        const className = document.getElementById("attendanceClassFilter") && document.getElementById("attendanceClassFilter").value || "";
+        const status = document.getElementById("attendanceStatusFilter") && document.getElementById("attendanceStatusFilter").value || "";
+        const students = data.students.filter(function (student) {
+          const current = getStatus(student.id, dateInput.value);
+          return (!query || (student.name + " " + student.studentNumber).toLowerCase().includes(query)) &&
+            (!className || student.className === className) && (!status || current === status);
+        }).sort(function (a, b) { return a.name.localeCompare(b.name); });
+        const counts = getCounts(dateInput.value);
+        const options = '<option value="">All classes</option>' + data.classes.map(function (item) { return '<option value="' + escapeHtml(item) + '">' + escapeHtml(item) + "</option>"; }).join("");
+        const statusOptions = '<option value="">All statuses</option>' + Object.keys(statusNames).map(function (item) { return '<option value="' + item + '">' + statusNames[item] + "</option>"; }).join("");
+        return pageHeading("Attendance", "Take, review, and update daily attendance.", '<button class="button button-secondary" data-action="export" type="button">Export this date</button>') +
+          '<section class="stats">' + statCard("Enrolled", counts.total, "Students for selected date", "♙") +
+          statCard("Present", counts.present, "On time", "✓", "background:var(--green-soft);color:var(--green)") +
+          statCard("Absent", counts.absent, "Marked absent", "−", "background:var(--red-soft);color:var(--red)") +
+          statCard("Late / not marked", counts.late + " / " + counts.unmarked, "Complete the remaining roll", "◷", "background:var(--amber-soft);color:var(--amber)") + "</section>" +
+          '<section class="panel"><div class="panel-head"><div><h2 class="panel-title">Class roll</h2><div class="panel-caption">Select a status beside each student. Changes save automatically.</div></div></div>' +
+          '<div class="filters"><input class="input search" id="attendanceSearch" type="search" placeholder="Search name or student ID..." aria-label="Search attendance"><select class="select" id="attendanceClassFilter" aria-label="Filter by class">' + options +
+          '</select><select class="select" id="attendanceStatusFilter" aria-label="Filter by status">' + statusOptions + "</select></div>" +
+          makeTable(studentRows(students, "attendance"), ["Student", "Class", "Mark attendance"], students.length ? "No students found." : "Add students to start taking attendance.") + "</section>";
+      }
+
+      function renderStudents() {
+        const students = filteredStudents();
+        const options = '<option value="">All classes</option>' + data.classes.map(function (item) { return '<option value="' + escapeHtml(item) + '">' + escapeHtml(item) + "</option>"; }).join("");
+        return pageHeading("Students", "Keep your student directory organized.", '<button class="button button-primary" data-action="add-student" type="button">＋ Add student</button>') +
+          '<section class="panel"><div class="panel-head"><div><h2 class="panel-title">Student directory</h2><div class="panel-caption">' + data.students.length + " enrolled student" + (data.students.length === 1 ? "" : "s") +
+          '</div></div></div><div class="filters"><input class="input search" id="studentSearch" type="search" placeholder="Search name, ID, or class..." aria-label="Search students"><select class="select" id="studentClassFilter" aria-label="Filter students by class">' +
+          options + "</select></div>" + makeTable(studentRows(students, "manage"), ["Student", "Class", "Actions"], "Add a student to build your school directory.") + "</section>";
+      }
+
+      function renderClasses() {
+        const cards = data.classes.map(function (className) {
+          const classStudents = data.students.filter(function (student) { return student.className === className; });
+          const counts = getCounts(dateInput.value, className);
+          const tone = counts.rate >= 85 ? "good" : counts.rate >= 65 ? "warn" : "";
+          return `<article class="class-card"><div class="class-card-top"><div><h3>${escapeHtml(className)}</h3><div class="class-sub">${classStudents.length} student${classStudents.length === 1 ? "" : "s"}</div></div><span class="class-tag">${counts.rate}% today</span></div><div class="class-metric">Present or late<strong>${counts.attended} / ${counts.total}</strong></div><div class="progress-track"><div class="progress-fill ${tone}" style="width:${counts.rate}%"></div></div><div class="class-actions"><button class="button button-secondary button-small" data-action="edit-class" data-class="${escapeHtml(className)}" type="button">Rename</button><button class="button button-danger button-small" data-action="delete-class" data-class="${escapeHtml(className)}" type="button">Delete</button></div></article>`;
+        }).join("");
+        return pageHeading("Classes", "Manage class groups and see their daily attendance.", '<button class="button button-primary" data-action="add-class" type="button">＋ Add class</button>') +
+          `<section class="panel"><div class="panel-head"><div><h2 class="panel-title">Class groups</h2><div class="panel-caption">${data.classes.length} classes · ${data.students.length} students</div></div></div><div class="class-grid">${cards || '<div class="empty" style="grid-column:1/-1">No classes yet. Add a class to organize your students.</div>'}</div></section>`;
+      }
+
+      function renderReports() {
+        const daily = [];
+        for (let index = 6; index >= 0; index -= 1) daily.push({ date: offsetDate(-index), counts: getCounts(offsetDate(-index)) });
+        const average = daily.length ? Math.round(daily.reduce(function (sum, item) { return sum + item.counts.rate; }, 0) / daily.length) : 0;
+        const todayCounts = getCounts(dateInput.value);
+        const chart = daily.map(function (item, index) {
+          const label = new Date(item.date + "T12:00:00").toLocaleDateString(undefined, { weekday: "short" });
+          const height = Math.max(item.counts.rate, 3);
+          return '<div class="bar-column"><span class="bar-value">' + item.counts.rate + '%</span><div class="bar ' + (index === 6 ? "today" : "") +
+            '" style="height:' + height + '%" title="' + formatDate(item.date) + ": " + item.counts.rate + '%"></div><span class="bar-day">' + label + "</span></div>";
+        }).join("");
+        const rows = daily.slice().reverse().map(function (item) {
+          return "<tr><td>" + formatDate(item.date, { month: "short", day: "numeric", year: "numeric" }) + "</td><td>" + item.counts.total + "</td><td>" +
+            item.counts.present + "</td><td>" + item.counts.late + "</td><td>" + item.counts.absent + "</td><td>" + item.counts.unmarked + '</td><td><strong>' +
+            item.counts.rate + "%</strong></td></tr>";
+        }).join("");
+        return pageHeading("Reports", "Review attendance patterns and export daily records.", '<button class="button button-primary" data-action="export" type="button">↓ Export CSV</button>') +
+          '<section class="report-summary"><article class="card report-tile"><div class="report-label">Selected day rate</div><div class="report-value">' + todayCounts.rate +
+          '%</div></article><article class="card report-tile"><div class="report-label">7-day average</div><div class="report-value">' + average +
+          '%</div></article><article class="card report-tile"><div class="report-label">Total students</div><div class="report-value">' + data.students.length +
+          '</div></article></section><section class="panel" style="margin-bottom:15px"><div class="panel-head"><div><h2 class="panel-title">Attendance trend</h2><div class="panel-caption">Daily rate over the last 7 days</div></div></div><div class="report-chart"><div class="mini-chart">' +
+          chart + '</div></div></section><section class="panel"><div class="panel-head"><div><h2 class="panel-title">Daily breakdown</h2><div class="panel-caption">Attendance totals by day</div></div></div>' +
+          makeTable(rows, ["Date", "Enrolled", "Present", "Late", "Absent", "Not marked", "Rate"], "No attendance data for this period.") + "</section>";
+      }
+
+      function renderSettings() {
+        return pageHeading("Settings", "Set up your school workspace and manage local app data.") +
+          '<div class="settings-grid"><section class="panel"><div class="panel-head"><div><h2 class="panel-title">School profile</h2><div class="panel-caption">This name appears in the workspace navigation.</div></div></div><div class="panel-body"><form id="schoolSettingsForm" class="form-grid"><div class="field"><label for="schoolNameInput">School name</label><input class="input" id="schoolNameInput" name="schoolName" maxlength="80" required value="' +
+          escapeHtml(data.schoolName) + '"></div><div><button class="button button-primary" type="submit">Save school profile</button></div></form></div></section><section class="panel"><div class="panel-head"><div><h2 class="panel-title">About your data</h2><div class="panel-caption">Storage and privacy</div></div></div><div class="panel-body"><div class="info-box">This version saves student and attendance information in this browser on this device. It does not have user accounts, cloud sync, a school server, or biometric attendance.</div><div style="margin-top:15px"><strong style="font-size:12px">Current roster</strong><div class="help-text">' +
+          data.students.length + " students · " + data.classes.length + " classes · Local browser storage" + '</div></div><div style="margin-top:18px"><button class="button button-danger" data-action="reset-demo" type="button">Reset to sample data</button><div class="help-text">Replaces this browser’s roster and attendance records with the included demo data.</div></div></div></section></div>';
+      }
+
+      function render() {
+        document.getElementById("sidebarSchool").textContent = data.schoolName;
+        document.getElementById("schoolBreadcrumb").textContent = data.schoolName;
+        document.getElementById("pageBreadcrumb").textContent = pageNames[activePage];
+        document.getElementById("todayText").textContent = formatDate(dateKey(new Date()), { weekday: "short", month: "short", day: "numeric" });
+        document.querySelectorAll(".nav-button").forEach(function (button) {
+          button.classList.toggle("active", button.dataset.page === activePage);
+          button.setAttribute("aria-current", button.dataset.page === activePage ? "page" : "false");
+        });
+        if (activePage === "dashboard") pageContent.innerHTML = renderDashboard();
+        else if (activePage === "attendance") pageContent.innerHTML = renderAttendance();
+        else if (activePage === "students") pageContent.innerHTML = renderStudents();
+        else if (activePage === "classes") pageContent.innerHTML = renderClasses();
+        else if (activePage === "reports") pageContent.innerHTML = renderReports();
+        else pageContent.innerHTML = renderSettings();
+      }
+
+      function showToast(message) {
+        const toast = document.getElementById("toast");
+        toast.textContent = message;
+        toast.classList.add("show");
+        window.clearTimeout(toastTimer);
+        toastTimer = window.setTimeout(function () { toast.classList.remove("show"); }, 2600);
+      }
+
+      function openModal(title, description, fields, submitLabel, onSubmit) {
+        document.getElementById("modalTitle").textContent = title;
+        document.getElementById("modalDescription").textContent = description;
+        document.getElementById("modalSubmit").textContent = submitLabel || "Save";
+        document.getElementById("modalFields").innerHTML = fields;
+        modalSubmitHandler = onSubmit;
+        modalBackdrop.classList.add("open");
+        const firstInput = modalBackdrop.querySelector("input, select");
+        if (firstInput) firstInput.focus();
+      }
+
+      function closeModal() {
+        modalBackdrop.classList.remove("open");
+        modalSubmitHandler = null;
+      }
+
+      function textField(id, label, value, placeholder) {
+        return '<div class="field"><label for="' + id + '">' + label + '</label><input class="input" id="' + id + '" name="' + id + '" required maxlength="80" value="' +
+          escapeHtml(value || "") + '" placeholder="' + escapeHtml(placeholder || "") + '"></div>';
+      }
+
+      function classSelect(id, value) {
+        const options = data.classes.map(function (className) {
+          return '<option value="' + escapeHtml(className) + '" ' + (className === value ? "selected" : "") + ">" + escapeHtml(className) + "</option>";
+        }).join("");
+        return '<div class="field"><label for="' + id + '">Class / section</label><select class="select" id="' + id + '" name="' + id + '" required>' +
+          (options || '<option value="">Add a class first</option>') + "</select></div>";
+      }
+
+      function addStudent(existing) {
+        if (!data.classes.length) {
+          showToast("Add a class before adding students.");
+          activePage = "classes";
+          render();
+          return;
+        }
+        const editing = Boolean(existing);
+        openModal(editing ? "Edit student" : "Add a student", editing ? "Update the student’s roster information." : "Add a student to your school roster.",
+          textField("studentName", "Student name", existing && existing.name, "e.g. Alex Johnson") +
+          textField("studentNumber", "Student ID", existing && existing.studentNumber, "e.g. STU-1042") +
+          classSelect("studentClass", existing && existing.className), editing ? "Save changes" : "Add student",
+          function (form) {
+            const name = form.studentName;
+            const studentNumber = form.studentNumber;
+            const className = form.studentClass;
+            const duplicate = data.students.some(function (student) {
+              return student.studentNumber.toLowerCase() === studentNumber.toLowerCase() && (!existing || student.id !== existing.id);
+            });
+            if (duplicate) {
+              showToast("That student ID is already in the roster.");
+              return false;
+            }
+            if (existing) {
+              existing.name = name;
+              existing.studentNumber = studentNumber;
+              existing.className = className;
+            } else {
+              const id = window.crypto && typeof window.crypto.randomUUID === "function" ? window.crypto.randomUUID() : "student-" + Date.now();
+              data.students.push({ id: id, name: name, studentNumber: studentNumber, className: className });
+            }
+            return true;
+          });
+      }
+
+      function addClass(existingName) {
+        const editing = Boolean(existingName);
+        openModal(editing ? "Rename class" : "Add a class", editing ? "Update the class name for its students." : "Create a class or section for your roster.",
+          textField("className", "Class / section name", existingName, "e.g. Grade 8-A"), editing ? "Save changes" : "Add class",
+          function (form) {
+            const nextName = form.className;
+            const duplicate = data.classes.some(function (className) {
+              return className.toLowerCase() === nextName.toLowerCase() && className !== existingName;
+            });
+            if (duplicate) {
+              showToast("A class with that name already exists.");
+              return false;
+            }
+            if (editing) {
+              data.classes = data.classes.map(function (className) { return className === existingName ? nextName : className; });
+              data.students.forEach(function (student) { if (student.className === existingName) student.className = nextName; });
+            } else data.classes.push(nextName);
+            return true;
+          });
+      }
+
+      function setStatus(studentId, status) {
+        if (status !== "unmarked" && statusValues.indexOf(status) === -1) return;
+        const date = dateInput.value;
+        if (!date) {
+          showToast("Choose a valid attendance date first.");
+          return;
+        }
+        if (!data.attendance[date]) data.attendance[date] = {};
+        if (status === "unmarked") delete data.attendance[date][studentId];
+        else data.attendance[date][studentId] = status;
+        if (!Object.keys(data.attendance[date]).length) delete data.attendance[date];
+        if (saveData()) render();
+      }
+
+      function exportCsv() {
+        const date = dateInput.value;
+        if (!data.students.length) {
+          showToast("Add students before exporting attendance.");
+          return;
+        }
+        function cell(value) { return '"' + String(value).replace(/"/g, '""') + '"'; }
+        const lines = [["Date", "Student ID", "Student name", "Class", "Status"].map(cell).join(",")];
+        data.students.slice().sort(function (a, b) { return a.name.localeCompare(b.name); }).forEach(function (student) {
+          lines.push([date, student.studentNumber, student.name, student.className, statusNames[getStatus(student.id, date)]].map(cell).join(","));
+        });
+        const blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = "attendance-" + date + ".csv";
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(url);
+        showToast("Attendance CSV downloaded.");
+      }
+
+      document.querySelectorAll(".nav-button").forEach(function (button) {
+        button.addEventListener("click", function () {
+          activePage = button.dataset.page;
+          render();
+        });
+      });
+
+      pageContent.addEventListener("click", function (event) {
+        const button = event.target.closest("[data-action]");
+        if (!button) return;
+        const action = button.dataset.action;
+        if (action === "navigate") {
+          activePage = button.dataset.page;
+          render();
+        } else if (action === "add-student") addStudent(null);
+        else if (action === "edit-student") {
+          const student = data.students.find(function (item) { return item.id === button.dataset.id; });
+          if (student) addStudent(student);
+        } else if (action === "delete-student") {
+          const student = data.students.find(function (item) { return item.id === button.dataset.id; });
+          if (student && window.confirm("Delete " + student.name + " and their attendance records?")) {
+            data.students = data.students.filter(function (item) { return item.id !== student.id; });
+            Object.keys(data.attendance).forEach(function (date) { delete data.attendance[date][student.id]; });
+            if (saveData()) render();
+          }
+        } else if (action === "status") setStatus(button.dataset.id, button.dataset.status);
+        else if (action === "add-class") addClass(null);
+        else if (action === "edit-class") addClass(button.dataset.class);
+        else if (action === "delete-class") {
+          const className = button.dataset.class;
+          const count = data.students.filter(function (student) { return student.className === className; }).length;
+          if (count) showToast("Move or delete this class’s students before removing the class.");
+          else if (window.confirm("Delete class " + className + "?")) {
+            data.classes = data.classes.filter(function (item) { return item !== className; });
+            if (saveData()) render();
+          }
+        } else if (action === "export") exportCsv();
+        else if (action === "reset-demo" && window.confirm("Replace your current browser data with the sample school roster?")) {
+          data = makeDemoData();
+          if (saveData()) {
+            activePage = "dashboard";
+            render();
+            showToast("Sample school data restored.");
+          }
+        }
+      });
+
+      pageContent.addEventListener("input", function (event) {
+        if (event.target.id === "studentSearch") renderStudentsAfterFilter();
+        if (event.target.id === "attendanceSearch") renderAttendanceAfterFilter();
+      });
+
+      function renderStudentsAfterFilter() {
+        const search = document.getElementById("studentSearch");
+        const classFilter = document.getElementById("studentClassFilter");
+        const query = search.value;
+        const selectedClass = classFilter.value;
+        const students = data.students.filter(function (student) {
+          return (!query || (student.name + " " + student.studentNumber + " " + student.className).toLowerCase().includes(query.toLowerCase())) &&
+            (!selectedClass || student.className === selectedClass);
+        }).sort(function (a, b) { return a.name.localeCompare(b.name); });
+        const tbody = pageContent.querySelector("tbody");
+        const empty = pageContent.querySelector(".table-wrap .empty");
+        tbody.innerHTML = studentRows(students, "manage");
+        if (empty) empty.hidden = Boolean(students.length);
+      }
+
+      function renderAttendanceAfterFilter() {
+        const search = document.getElementById("attendanceSearch");
+        const classFilter = document.getElementById("attendanceClassFilter");
+        const statusFilter = document.getElementById("attendanceStatusFilter");
+        const query = search.value.toLowerCase();
+        const selectedClass = classFilter.value;
+        const selectedStatus = statusFilter.value;
+        const students = data.students.filter(function (student) {
+          const current = getStatus(student.id, dateInput.value);
+          return (!query || (student.name + " " + student.studentNumber).toLowerCase().includes(query)) &&
+            (!selectedClass || student.className === selectedClass) && (!selectedStatus || current === selectedStatus);
+        }).sort(function (a, b) { return a.name.localeCompare(b.name); });
+        const tbody = pageContent.querySelector("tbody");
+        const empty = pageContent.querySelector(".table-wrap .empty");
+        tbody.innerHTML = studentRows(students, "attendance");
+        if (empty) empty.hidden = Boolean(students.length);
+      }
+
+      pageContent.addEventListener("change", function (event) {
+        if (event.target.id === "studentClassFilter" || event.target.id === "attendanceClassFilter" || event.target.id === "attendanceStatusFilter") {
+          if (activePage === "students") renderStudentsAfterFilter();
+          else renderAttendanceAfterFilter();
+        }
+      });
+
+      pageContent.addEventListener("submit", function (event) {
+        if (event.target.id !== "schoolSettingsForm") return;
+        event.preventDefault();
+        const nextName = new FormData(event.target).get("schoolName").trim();
+        if (!nextName) return;
+        data.schoolName = nextName;
+        if (saveData()) {
+          render();
+          showToast("School profile saved.");
+        }
+      });
+
+      modalForm.addEventListener("submit", function (event) {
+        event.preventDefault();
+        if (!modalSubmitHandler) return;
+        const formData = new FormData(modalForm);
+        const values = {};
+        formData.forEach(function (value, key) { values[key] = String(value).trim(); });
+        if (modalSubmitHandler(values) === false) return;
+        if (saveData()) {
+          closeModal();
+          render();
+          showToast("Changes saved.");
+        }
+      });
+
+      document.getElementById("modalCancel").addEventListener("click", closeModal);
+      modalBackdrop.addEventListener("click", function (event) { if (event.target === modalBackdrop) closeModal(); });
+      document.addEventListener("keydown", function (event) { if (event.key === "Escape") closeModal(); });
+      dateInput.value = dateKey(new Date());
+      dateInput.addEventListener("change", render);
+
+      if (!localStorage.getItem(STORAGE_KEY) && !localStorage.getItem(oldStorageKey)) saveData();
+      else if (!localStorage.getItem(STORAGE_KEY)) saveData();
+      render();
+    }());
+  </script>
+</body>
+</html>
